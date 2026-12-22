@@ -2,6 +2,7 @@ name: Update Lotto Jackpots
 
 on:
   schedule:
+    - cron: '0 5 * * *'
     - cron: '30 16 * * *'
   workflow_dispatch:
 
