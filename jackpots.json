@@ -3,6 +3,10 @@
     "jackpot": "Rs 8 Million",
     "nextDraw": "Wed & Sat"
   },
+  "mu_lotoplus": {
+    "jackpot": "Rs 15 Million",
+    "nextDraw": "Wed & Sat"
+  },
   "mu_lotovert": {
     "jackpot": "Rs 3 Million",
     "nextDraw": "Tue & Fri"
@@ -12,7 +16,7 @@
     "nextDraw": "Mon, Wed & Sat"
   },
   "us_mm": {
-    "jackpot": "$5 million",
+    "jackpot": "$80 Million",
     "nextDraw": "Tue & Fri"
   },
   "gb_lotto": {
@@ -54,6 +58,5 @@
   "za_lotto": {
     "jackpot": "R15 Million",
     "nextDraw": "Wed & Sat"
-  },
-  "lastUpdated": "2026-12-22T14:53:10.222Z"
+  }
 }
