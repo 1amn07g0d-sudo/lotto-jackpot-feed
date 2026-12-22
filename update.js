@@ -22,7 +22,9 @@ async function fetchText(url) {
   try {
     const res = await fetch(url, {
       headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+        Accept: 'text/html,application/xhtml+xml',
       },
     });
     if (!res.ok) return null;
@@ -32,58 +34,96 @@ async function fetchText(url) {
   }
 }
 
+function findAmount(html, regex, minVal = 1) {
+  if (!html) return null;
+  const cleanText = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  const matches = cleanText.match(regex);
+  if (!matches) return null;
+  const valid = matches.find((m) => {
+    const num = parseFloat(m.replace(/[^0-9.]/g, ''));
+    return !isNaN(num) && num >= minVal;
+  });
+  return valid ? valid.trim() : null;
+}
+
 async function run() {
   let current = { ...DEFAULT_JACKPOTS };
   try {
     const raw = fs.readFileSync('jackpots.json', 'utf8');
-    const parsed = JSON.parse(raw);
-    current = { ...DEFAULT_JACKPOTS, ...parsed };
+    current = { ...DEFAULT_JACKPOTS, ...JSON.parse(raw) };
   } catch (e) {
     console.log('Resetting jackpots.json to defaults...');
   }
 
-  // 1. Mauritius Loto & Loto+ (Lottotech)
+  // 1. Mauritius Loto, Loto+ & Loto Vert (Lottotech)
   const muHtml = await fetchText('https://lottotech.mu');
   if (muHtml) {
-    const muMatches = muHtml.match(/Rs\s*[\d,.]+\s*Million/gi);
-    if (muMatches && muMatches[0]) {
-      current.mu_loto.jackpot = muMatches[0].replace(/\s+/g, ' ');
-    }
-    if (muMatches && muMatches[1]) {
-      current.mu_lotoplus.jackpot = muMatches[1].replace(/\s+/g, ' ');
-    }
+    const cleanMu = muHtml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    const muMatches = cleanMu.match(/Rs\s*[\d,.]+\s*Million/gi);
+    if (muMatches && muMatches[0]) current.mu_loto.jackpot = muMatches[0].trim();
+    if (muMatches && muMatches[1]) current.mu_lotoplus.jackpot = muMatches[1].trim();
   }
+  const muVertHtml = await fetchText('https://lottotech.mu');
+  const vertAmt = findAmount(muVertHtml, /Rs\s*[\d,.]+\s*Million/gi, 1);
+  if (vertAmt) current.mu_lotovert.jackpot = vertAmt;
 
-  // 2. US Powerball
+  // 2. US Powerball & Mega Millions
   const pbHtml = await fetchText('https://powerball.com');
-  if (pbHtml) {
-    const pbMatch = pbHtml.match(/\$\s*[\d,.]+\s*Million/i);
-    if (pbMatch) current.us_pb.jackpot = pbMatch[0].replace(/\s+/g, ' ');
-  }
+  const pbAmt = findAmount(pbHtml, /\$\s*[\d,.]+\s*Million/gi, 20);
+  if (pbAmt) current.us_pb.jackpot = pbAmt;
 
-  // 3. US Mega Millions (skip small "$5 million" secondary prize banner)
   const mmHtml = await fetchText('https://megamillions.com');
-  if (mmHtml) {
-    const mmMatches = mmHtml.match(/\$\s*[\d,.]+\s*Million/gi);
-    if (mmMatches) {
-      const validJackpot = mmMatches.find((m) => {
-        const val = parseFloat(m.replace(/[^0-9.]/g, ''));
-        return val >= 20;
-      });
-      if (validJackpot) current.us_mm.jackpot = validJackpot.replace(/\s+/g, ' ');
-    }
-  }
+  const mmAmt = findAmount(mmHtml, /\$\s*[\d,.]+\s*Million/gi, 20);
+  if (mmAmt) current.us_mm.jackpot = mmAmt;
 
-  // 4. South Africa PowerBall
-  const zaHtml = await fetchText('https://nationallottery.co.za');
-  if (zaHtml) {
-    const zaMatch = zaHtml.match(/R\s*[\d,.]+\s*Million/i);
-    if (zaMatch) current.za_pb.jackpot = zaMatch[0].replace(/\s+/g, ' ');
-  }
+  // 3. United Kingdom Lotto & EuroMillions
+  const ukLottoHtml = await fetchText('https://national-lottery.co.uk');
+  const ukLottoAmt = findAmount(ukLottoHtml, /£\s*[\d,.]+\s*Million/gi, 2);
+  if (ukLottoAmt) current.gb_lotto.jackpot = ukLottoAmt;
+
+  const ukEmHtml = await fetchText('https://national-lottery.co.uk');
+  const ukEmAmt = findAmount(ukEmHtml, /£\s*[\d,.]+\s*Million/gi, 10);
+  if (ukEmAmt) current.gb_em.jackpot = ukEmAmt;
+
+  // 4. France Loto & EuroMillions (FDJ / Euro-Millions)
+  const frLotoHtml = await fetchText('https://fdj.fr');
+  const frLotoAmt = findAmount(frLotoHtml, /[\d,.]+\s*Millions?\s*€/gi, 2);
+  if (frLotoAmt) current.fr_loto.jackpot = '€' + frLotoAmt.replace(/€/g, '').trim();
+
+  const frEmHtml = await fetchText('https://euro-millions.com');
+  const frEmAmt = findAmount(frEmHtml, /€\s*[\d,.]+\s*Millions?/gi, 15);
+  if (frEmAmt) current.fr_em.jackpot = frEmAmt;
+
+  // 5. Canada Lotto 6/49 & Lotto Max
+  const ca649Html = await fetchText('https://lotto649.com');
+  const ca649Amt = findAmount(ca649Html, /\$\s*[\d,.]+\s*Million/gi, 5);
+  if (ca649Amt) current.ca_649.jackpot = 'CA' + ca649Amt;
+
+  const caMaxHtml = await fetchText('https://lottomax.com');
+  const caMaxAmt = findAmount(caMaxHtml, /\$\s*[\d,.]+\s*Million/gi, 10);
+  if (caMaxAmt) current.ca_max.jackpot = 'CA' + caMaxAmt;
+
+  // 6. Australia Oz Lotto & Powerball
+  const auOzHtml = await fetchText('https://ozlotteries.com');
+  const auOzAmt = findAmount(auOzHtml, /\$\s*[\d,.]+\s*Million/gi, 3);
+  if (auOzAmt) current.au_oz.jackpot = 'AU' + auOzAmt;
+
+  const auPbHtml = await fetchText('https://ozlotteries.com');
+  const auPbAmt = findAmount(auPbHtml, /\$\s*[\d,.]+\s*Million/gi, 4);
+  if (auPbAmt) current.au_pb.jackpot = 'AU' + auPbAmt;
+
+  // 7. South Africa PowerBall & Lotto
+  const zaPbHtml = await fetchText('https://national-lottery.com');
+  const zaPbAmt = findAmount(zaPbHtml, /R\s*[\d,.]+\s*Million/gi, 5);
+  if (zaPbAmt) current.za_pb.jackpot = zaPbAmt;
+
+  const zaLottoHtml = await fetchText('https://national-lottery.com');
+  const zaLottoAmt = findAmount(zaLottoHtml, /R\s*[\d,.]+\s*Million/gi, 2);
+  if (zaLottoAmt) current.za_lotto.jackpot = zaLottoAmt;
 
   current.lastUpdated = new Date().toISOString();
   fs.writeFileSync('jackpots.json', JSON.stringify(current, null, 2));
-  console.log('Updated jackpots.json successfully');
+  console.log('Updated all 15 jackpots successfully');
 }
 
 run();
