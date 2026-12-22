@@ -16,7 +16,7 @@
     "nextDraw": "Mon, Wed & Sat"
   },
   "us_mm": {
-    "jackpot": "$80 Million",
+    "jackpot": "$781 Million",
     "nextDraw": "Tue & Fri"
   },
   "gb_lotto": {
@@ -32,7 +32,7 @@
     "nextDraw": "Mon, Wed & Sat"
   },
   "fr_em": {
-    "jackpot": "€40 Million",
+    "jackpot": "€17 million",
     "nextDraw": "Tue & Fri"
   },
   "ca_649": {
@@ -58,5 +58,6 @@
   "za_lotto": {
     "jackpot": "R15 Million",
     "nextDraw": "Wed & Sat"
-  }
+  },
+  "lastUpdated": "2026-12-22T15:29:16.695Z"
 }
