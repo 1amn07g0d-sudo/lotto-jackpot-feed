@@ -1,5 +1,22 @@
 const fs = require('fs');
 
+const DEFAULT_JACKPOTS = {
+  mu_loto: { jackpot: 'Rs 8 Million', nextDraw: 'Wed & Sat' },
+  mu_lotovert: { jackpot: 'Rs 3 Million', nextDraw: 'Tue & Fri' },
+  us_pb: { jackpot: '$89 Million', nextDraw: 'Mon, Wed & Sat' },
+  us_mm: { jackpot: '$80 Million', nextDraw: 'Tue & Fri' },
+  gb_lotto: { jackpot: '£5.2 Million', nextDraw: 'Wed & Sat' },
+  gb_em: { jackpot: '£34 Million', nextDraw: 'Tue & Fri' },
+  fr_loto: { jackpot: '€5 Million', nextDraw: 'Mon, Wed & Sat' },
+  fr_em: { jackpot: '€40 Million', nextDraw: 'Tue & Fri' },
+  ca_649: { jackpot: 'CA$14 Million', nextDraw: 'Wed & Sat' },
+  ca_max: { jackpot: 'CA$40 Million', nextDraw: 'Tue & Fri' },
+  au_oz: { jackpot: 'AU$15 Million', nextDraw: 'Tuesday' },
+  au_pb: { jackpot: 'AU$20 Million', nextDraw: 'Thursday' },
+  za_pb: { jackpot: 'R65 Million', nextDraw: 'Tue & Fri' },
+  za_lotto: { jackpot: 'R15 Million', nextDraw: 'Wed & Sat' },
+};
+
 async function fetchText(url) {
   try {
     const res = await fetch(url, {
@@ -15,7 +32,14 @@ async function fetchText(url) {
 }
 
 async function run() {
-  const current = JSON.parse(fs.readFileSync('jackpots.json', 'utf8'));
+  let current = { ...DEFAULT_JACKPOTS };
+  try {
+    const raw = fs.readFileSync('jackpots.json', 'utf8');
+    const parsed = JSON.parse(raw);
+    current = { ...DEFAULT_JACKPOTS, ...parsed };
+  } catch (e) {
+    console.log('Resetting jackpots.json to defaults...');
+  }
 
   // 1. Mauritius Loto (Lottotech)
   const muHtml = await fetchText('https://lottotech.mu');
