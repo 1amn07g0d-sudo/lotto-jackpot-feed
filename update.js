@@ -2,6 +2,7 @@ const fs = require('fs');
 
 const DEFAULT_JACKPOTS = {
   mu_loto: { jackpot: 'Rs 8 Million', nextDraw: 'Wed & Sat' },
+  mu_lotoplus: { jackpot: 'Rs 15 Million', nextDraw: 'Wed & Sat' },
   mu_lotovert: { jackpot: 'Rs 3 Million', nextDraw: 'Tue & Fri' },
   us_pb: { jackpot: '$89 Million', nextDraw: 'Mon, Wed & Sat' },
   us_mm: { jackpot: '$80 Million', nextDraw: 'Tue & Fri' },
@@ -41,11 +42,16 @@ async function run() {
     console.log('Resetting jackpots.json to defaults...');
   }
 
-  // 1. Mauritius Loto (Lottotech)
+  // 1. Mauritius Loto & Loto+ (Lottotech)
   const muHtml = await fetchText('https://lottotech.mu');
   if (muHtml) {
-    const muMatch = muHtml.match(/Rs\s*[\d,.]+\s*Million/i);
-    if (muMatch) current.mu_loto.jackpot = muMatch[0].replace(/\s+/g, ' ');
+    const muMatches = muHtml.match(/Rs\s*[\d,.]+\s*Million/gi);
+    if (muMatches && muMatches[0]) {
+      current.mu_loto.jackpot = muMatches[0].replace(/\s+/g, ' ');
+    }
+    if (muMatches && muMatches[1]) {
+      current.mu_lotoplus.jackpot = muMatches[1].replace(/\s+/g, ' ');
+    }
   }
 
   // 2. US Powerball
@@ -55,11 +61,17 @@ async function run() {
     if (pbMatch) current.us_pb.jackpot = pbMatch[0].replace(/\s+/g, ' ');
   }
 
-  // 3. US Mega Millions
+  // 3. US Mega Millions (skip small "$5 million" secondary prize banner)
   const mmHtml = await fetchText('https://megamillions.com');
   if (mmHtml) {
-    const mmMatch = mmHtml.match(/\$\s*[\d,.]+\s*Million/i);
-    if (mmMatch) current.us_mm.jackpot = mmMatch[0].replace(/\s+/g, ' ');
+    const mmMatches = mmHtml.match(/\$\s*[\d,.]+\s*Million/gi);
+    if (mmMatches) {
+      const validJackpot = mmMatches.find((m) => {
+        const val = parseFloat(m.replace(/[^0-9.]/g, ''));
+        return val >= 20;
+      });
+      if (validJackpot) current.us_mm.jackpot = validJackpot.replace(/\s+/g, ' ');
+    }
   }
 
   // 4. South Africa PowerBall
