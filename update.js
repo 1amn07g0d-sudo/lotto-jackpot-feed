@@ -1,92 +1,119 @@
 const fs = require('fs');
+const { chromium } = require('playwright');
 
-const SOURCES = {
-  // Mauritius (Lottotech)
-  mu_loto: { url: 'https://lottotech.mu', regex: /Loto[\s\S]{0,160}?(Rs\.?\s*[\d,.]+\s*Million)/i, min: 4 },
-  mu_lotoplus: { url: 'https://lottotech.mu', regex: /Loto\+[\s\S]{0,160}?(Rs\.?\s*[\d,.]+\s*Million)/i, min: 4 },
-  mu_lotovert: { url: 'https://lottotech.mu', regex: /Loto\s*Vert[\s\S]{0,160}?(Rs\.?\s*[\d,.]+\s*Million)/i, min: 1 },
-
-  // USA
-  us_pb: { url: 'https://powerball.com', regex: /Estimated Jackpot[\s\S]{0,120}?(\$[\d,.]+\s*(?:Million|Billion))/i, min: 20 },
-  us_mm: { url: 'https://megamillions.com', regex: /Estimated Jackpot[\s\S]{0,120}?(\$[\d,.]+\s*(?:Million|Billion))/i, min: 20 },
-
-  // UK & EuroMillions
-  gb_lotto: { url: 'https://national-lottery.co.uk', regex: /(£[\d,.]+\s*M(?:illion)?)/i, min: 2 },
-  gb_em: { url: 'https://national-lottery.co.uk', regex: /(£[\d,.]+\s*M(?:illion)?)/i, min: 10 },
-  fr_em: { url: 'https://euro-millions.com', regex: /(€[\d,.]+\s*Million)/i, min: 15 },
-  es_em: { url: 'https://euro-millions.com', regex: /(€[\d,.]+\s*Million)/i, min: 15 },
-  ie_em: { url: 'https://euro-millions.com', regex: /(€[\d,.]+\s*Million)/i, min: 15 },
-  ch_em: { url: 'https://euro-millions.com', regex: /(€[\d,.]+\s*Million)/i, min: 15 },
-
-  // France, Spain, Germany, Italy, Ireland, Switzerland
-  fr_loto: { url: 'https://fdj.fr', regex: /([\d,.]+\s*millions?\s*€)/i, min: 2 },
-  es_primi: { url: 'https://loteriasyapuestas.es', regex: /(€[\d,.]+\s*Million|[\d,.]+\s*millones)/i, min: 2 },
-  de_6aus49: { url: 'https://lotto.de', regex: /([\d,.]+\s*Mio\.?\s*€)/i, min: 1 },
-  de_ej: { url: 'https://eurojackpot.de', regex: /([\d,.]+\s*Mio\.?\s*€)/i, min: 10 },
-  it_ej: { url: 'https://eurojackpot.de', regex: /([\d,.]+\s*Mio\.?\s*€)/i, min: 10 },
-  it_super: { url: 'https://superenalotto.it', regex: /([\d,.]+\s*milioni\s*€|€\s*[\d,.]+\s*Million)/i, min: 5 },
-  ie_lotto: { url: 'https://lottery.ie', regex: /(€[\d,.]+\s*Million)/i, min: 2 },
-  ch_lotto: { url: 'https://swisslos.ch', regex: /(CHF\s*[\d,.]+\s*Million)/i, min: 1.5 },
-
-  // Canada, Australia, New Zealand
-  ca_649: { url: 'https://lotto649.com', regex: /(\$[\d,.]+\s*Million)/i, min: 5, prefix: 'CA' },
-  ca_max: { url: 'https://lottomax.com', regex: /(\$[\d,.]+\s*Million)/i, min: 10, prefix: 'CA' },
-  au_oz: { url: 'https://ozlotteries.com', regex: /(\$[\d,.]+\s*Million)/i, min: 3, prefix: 'AU' },
-  au_pb: { url: 'https://ozlotteries.com', regex: /(\$[\d,.]+\s*Million)/i, min: 4, prefix: 'AU' },
-  nz_pb: { url: 'https://mylotto.co.nz', regex: /(\$[\d,.]+\s*Million)/i, min: 4, prefix: 'NZ' },
-  nz_lotto: { url: 'https://mylotto.co.nz', regex: /(\$[\d,.]+\s*Million)/i, min: 1, prefix: 'NZ' },
-
-  // India, Brazil, Japan, Philippines, South Africa
-  in_lotto: { url: 'https://lottoindia.com', regex: /(₹[\d,.]+\s*Crore)/i, min: 1 },
-  br_mega: { url: 'https://caixa.gov.br', regex: /(R\$\s*[\d,.]+\s*milhões)/i, min: 3 },
-  br_quina: { url: 'https://caixa.gov.br', regex: /(R\$\s*[\d,.]+\s*milhões)/i, min: 0.5 },
-  jp_loto6: { url: 'https://takarakuji-official.jp', regex: /(¥[\d,.]+\s*Million|[\d,.]+\s*million\s*yen)/i, min: 100 },
-  jp_loto7: { url: 'https://takarakuji-official.jp', regex: /(¥[\d,.]+\s*Million|[\d,.]+\s*Billion)/i, min: 300 },
-  ph_ultra: { url: 'https://pcso.gov.ph', regex: /(₱[\d,.]+|Php\s*[\d,.]+)/i, min: 49500000 },
-  ph_grand: { url: 'https://pcso.gov.ph', regex: /(₱[\d,.]+|Php\s*[\d,.]+)/i, min: 29700000 },
-  za_pb: { url: 'https://national-lottery.com', regex: /(R\s*[\d,.]+\s*Million)/i, min: 5 },
-  za_lotto: { url: 'https://national-lottery.com', regex: /(R\s*[\d,.]+\s*Million)/i, min: 2 },
-};
+function matchClean(text, regex, minVal = 1) {
+  if (!text) return null;
+  const clean = text.replace(/\s+/g, ' ');
+  const m = clean.match(regex);
+  if (!m || !m[1]) return null;
+  const num = parseFloat(m[1].replace(/[^0-9.]/g, ''));
+  if (isNaN(num) || num < minVal) return null;
+  return m[1].replace(/\s+/g, ' ').trim();
+}
 
 async function run() {
-  let existing = {};
-  try {
-    existing = JSON.parse(fs.readFileSync('jackpots.json', 'utf8'));
-  } catch (e) {}
+  const browser = await chromium.launch({ headless: true });
+  const context = await browser.newContext({
+    userAgent:
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+  });
+  const page = await context.newPage();
 
   const updated = {};
   const today = new Date().toISOString().split('T')[0];
 
-  for (const [id, cfg] of Object.entries(SOURCES)) {
-    try {
-      const res = await fetch(cfg.url, {
-        headers: {
-          'User-Agent':
-            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-          Accept: 'text/html,application/xhtml+xml',
-        },
-      });
-      if (!res.ok) continue;
-      const html = await res.text();
-      const cleanText = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-      const match = cleanText.match(cfg.regex);
+  const save = (id, val) => {
+    if (val) {
+      updated[id] = { jackpot: val, updatedAt: today };
+      console.log(`✓ ${id}: ${val}`);
+    } else {
+      console.log(`✗ ${id}: unavailable`);
+    }
+  };
 
-      if (match && match[1]) {
-        const val = parseFloat(match[1].replace(/[^0-9.]/g, ''));
-        if (!isNaN(val) && (!cfg.min || val >= cfg.min)) {
-          const formatted = (cfg.prefix || '') + match[1].replace(/\s+/g, ' ').trim();
-          updated[id] = { jackpot: formatted, updatedAt: today };
-          console.log(`Updated ${id}: ${formatted}`);
-          continue;
-        }
-      }
-      if (existing[id] && existing[id].updatedAt === today) {
-        updated[id] = existing[id];
-      }
-    } catch (err) {
-      console.log(`Skipped ${id}: ${err.message}`);
+  async function getPageText(url) {
+    try {
+      await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 25000 });
+      await page.waitForTimeout(2500);
+      return await page.evaluate(() => document.body.innerText);
+    } catch (e) {
+      console.log(`Failed ${url}: ${e.message}`);
+      return '';
     }
   }
+
+  // 1. Mauritius — Lottotech (Loto, Loto+, Loto Vert)
+  const muText = await getPageText('https://lottotech.mu');
+  save('mu_loto', matchClean(muText, /Loto\b(?!\s*\+|\s*Vert)[\s\S]{0,120}?(Rs\.?\s*[\d,.]+\s*Million)/i, 4));
+  save('mu_lotoplus', matchClean(muText, /Loto\+[\s\S]{0,120}?(Rs\.?\s*[\d,.]+\s*Million)/i, 4));
+  save('mu_lotovert', matchClean(muText, /Loto\s*Vert[\s\S]{0,120}?(Rs\.?\s*[\d,.]+\s*Million)/i, 1));
+
+  // 2. USA — Powerball & Mega Millions
+  const pbText = await getPageText('https://powerball.com');
+  save('us_pb', matchClean(pbText, /Estimated Jackpot[\s\S]{0,80}?(\$[\d,.]+\s*(?:Million|Billion))/i, 20));
+
+  const mmText = await getPageText('https://megamillions.com');
+  save('us_mm', matchClean(mmText, /Estimated Jackpot[\s\S]{0,80}?(\$[\d,.]+\s*(?:Million|Billion))/i, 20));
+
+  // 3. EuroMillions (Exact Next Draw Jackpot, ignoring static €17M minimum text)
+  const emText = await getPageText('https://euro-millions.com');
+  const emEur = matchClean(emText, /estimated EuroMillions jackpot:\s*(€[\d,.]+\s*Million)/i, 17);
+  ['fr_em', 'es_em', 'ie_em', 'ch_em'].forEach((id) => save(id, emEur));
+
+  const ukEmText = await getPageText('https://national-lottery.co.uk');
+  save('gb_em', matchClean(ukEmText, /(£[\d,.]+\s*M(?:illion)?)/i, 14));
+
+  const ukLottoText = await getPageText('https://national-lottery.co.uk');
+  save('gb_lotto', matchClean(ukLottoText, /(£[\d,.]+\s*M(?:illion)?)/i, 2));
+
+  // 4. France, Germany, Italy, Spain, Ireland, Switzerland
+  const fdjText = await getPageText('https://fdj.fr');
+  save('fr_loto', matchClean(fdjText, /Jackpot\s*:\s*([\d,.]+\s*millions?\s*€)/i, 2));
+
+  const deText = await getPageText('https://lotto.de');
+  save('de_6aus49', matchClean(deText, /([\d,.]+\s*Mio\.?\s*€)/i, 1));
+
+  const ejText = await getPageText('https://eurojackpot.de');
+  const ejVal = matchClean(ejText, /([\d,.]+\s*Mio\.?\s*€)/i, 10);
+  save('de_ej', ejVal);
+  save('it_ej', ejVal);
+
+  const itText = await getPageText('https://superenalotto.it');
+  save('it_super', matchClean(itText, /([\d,.]+\s*milioni\s*€|€\s*[\d,.]+\s*Million)/i, 5));
+
+  const esText = await getPageText('https://loteriasyapuestas.es');
+  save('es_primi', matchClean(esText, /(€[\d,.]+\s*Million|[\d,.]+\s*millones)/i, 2));
+
+  const ieText = await getPageText('https://lottery.ie');
+  save('ie_lotto', matchClean(ieText, /Lotto[\s\S]{0,100}?(€[\d,.]+\s*Million)/i, 2));
+
+  const chText = await getPageText('https://swisslos.ch');
+  save('ch_lotto', matchClean(chText, /(CHF\s*[\d,.]+\s*Million)/i, 1.5));
+
+  // 5. Canada, Australia, New Zealand, South Africa, Brazil, Japan, Philippines
+  const ca649Text = await getPageText('https://lotto649.com');
+  const ca649Val = matchClean(ca649Text, /(\$[\d,.]+\s*Million)/i, 5);
+  save('ca_649', ca649Val ? 'CA' + ca649Val : null);
+
+  const caMaxText = await getPageText('https://lottomax.com');
+  const caMaxVal = matchClean(caMaxText, /(\$[\d,.]+\s*Million)/i, 10);
+  save('ca_max', caMaxVal ? 'CA' + caMaxVal : null);
+
+  const auText = await getPageText('https://ozlotteries.com');
+  const auOzVal = matchClean(auText, /Oz Lotto[\s\S]{0,100}?(\$[\d,.]+\s*Million)/i, 3);
+  const auPbVal = matchClean(auText, /Powerball[\s\S]{0,100}?(\$[\d,.]+\s*Million)/i, 4);
+  save('au_oz', auOzVal ? 'AU' + auOzVal : null);
+  save('au_pb', auPbVal ? 'AU' + auPbVal : null);
+
+  const nzText = await getPageText('https://mylotto.co.nz');
+  const nzPbVal = matchClean(nzText, /Powerball[\s\S]{0,100}?(\$[\d,.]+\s*Million)/i, 4);
+  save('nz_pb', nzPbVal ? 'NZ' + nzPbVal : null);
+
+  const zaText = await getPageText('https://nationallottery.co.za');
+  save('za_pb', matchClean(zaText, /PowerBall[\s\S]{0,120}?(R[\d,.]+\s*Million)/i, 5));
+  save('za_lotto', matchClean(zaText, /LOTTO[\s\S]{0,120}?(R[\d,.]+\s*Million)/i, 2));
+
+  await browser.close();
 
   updated.lastUpdated = new Date().toISOString();
   fs.writeFileSync('jackpots.json', JSON.stringify(updated, null, 2));
