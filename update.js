@@ -27,7 +27,11 @@ function findMoney(raw, regex, minVal = 1) {
 }
 
 async function run() {
-  const updated = {};
+  let updated = {};
+  try {
+    updated = JSON.parse(fs.readFileSync('jackpots.json', 'utf8'));
+  } catch (e) {}
+
   const today = new Date().toISOString().split('T')[0];
 
   const save = (id, val) => {
@@ -35,27 +39,33 @@ async function run() {
       updated[id] = { jackpot: val, updatedAt: today };
       console.log(`✓ ${id}: ${val}`);
     } else {
-      console.log(`✗ ${id}: unavailable`);
+      console.log(`~ ${id}: kept previous (${updated[id]?.jackpot || 'none'})`);
     }
   };
 
-  // 1. US Powerball (Official JSON API + HTML fallback)
+  // 1. US Powerball & Mega Millions (Official + Lottery.net homepage fallback)
+  const usHome = await getRaw('https://www.' + 'lottery.net' + '/');
   const pbApi = await getRaw('https://www.' + 'powerball.com' + '/api/v1/estimates/powerball?_format=json');
-  const pbFallback = pbApi || (await getRaw('https://www.' + 'lottery.net' + '/powerball'));
-  save('us_pb', findMoney(pbFallback, /(\$[\d,.]+\s*(?:Million|Billion))/i, 20));
+  save(
+    'us_pb',
+    findMoney(pbApi, /(\$[\d,.]+\s*(?:Million|Billion))/i, 20) ||
+      findMoney(usHome, /Powerball[\s\S]{0,180}?Next Jackpot:\s*(\$[\d,.]+\s*(?:Million|Billion))/i, 20)
+  );
 
-  // 2. US Mega Millions (Official JSON API + HTML fallback)
   const mmApi = await getRaw('https://www.' + 'megamillions.com' + '/cmspages/utilservice.asmx/GetLatestDrawData');
-  const mmFallback = mmApi || (await getRaw('https://www.' + 'lottery.net' + '/mega-millions'));
-  save('us_mm', findMoney(mmFallback, /(\$[\d,.]+\s*(?:Million|Billion))/i, 20));
+  save(
+    'us_mm',
+    findMoney(mmApi, /(\$[\d,.]+\s*(?:Million|Billion))/i, 20) ||
+      findMoney(usHome, /Mega Millions[\s\S]{0,180}?Next Jackpot:\s*(\$[\d,.]+\s*(?:Million|Billion))/i, 20)
+  );
 
-  // 3. EuroMillions (UK, FR, ES, IE, CH)
+  // 2. EuroMillions (UK, FR, ES, IE, CH)
   const emRaw = await getRaw('https://www.' + 'euro-millions.com' + '/');
   const emEur = findMoney(emRaw, /estimated EuroMillions jackpot:\s*(€[\d,.]+\s*Million)/i, 17);
   ['fr_em', 'es_em', 'ie_em', 'ch_em'].forEach((id) => save(id, emEur));
   save('gb_em', findMoney(emRaw, /(£[\d,.]+\s*Million)/i, 14) || emEur);
 
-  // 4. Germany 6aus49 & Eurojackpot (DE, IT)
+  // 3. Germany 6aus49 & Eurojackpot (DE, IT)
   const deRaw = await getRaw('https://www.' + 'lotto.de' + '/lotto-6aus49');
   save('de_6aus49', findMoney(deRaw, /([\d,.]+\s*Mio\.?\s*€)/i, 1));
 
@@ -64,7 +74,7 @@ async function run() {
   save('de_ej', ejVal);
   save('it_ej', ejVal);
 
-  // 5. UK, France, Italy, Spain, Ireland, Canada, Australia, New Zealand, South Africa
+  // 4. UK, France, Italy, Spain, Ireland, Canada, Australia, New Zealand, South Africa
   const feeds = [
     { id: 'gb_lotto', host: 'lottery.co.uk', path: '/lotto', rx: /(£[\d,.]+\s*Million)/i, min: 2 },
     { id: 'fr_loto', host: 'lottery.co.uk', path: '/french-loto', rx: /(€[\d,.]+\s*Million)/i, min: 2 },
