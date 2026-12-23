@@ -1,6 +1,10 @@
 {
+  "us_pb": {
+    "jackpot": "$89 Million",
+    "updatedAt": "2026-12-23"
+  },
   "de_6aus49": {
-    "jackpot": "1,2 Mio. €",
+    "jackpot": "10 Mio. €",
     "updatedAt": "2026-12-23"
   },
   "de_ej": {
@@ -11,5 +15,5 @@
     "jackpot": "68 Mio. €",
     "updatedAt": "2026-12-23"
   },
-  "lastUpdated": "2026-12-23T04:15:34.694Z"
+  "lastUpdated": "2026-12-23T05:09:23.274Z"
 }
