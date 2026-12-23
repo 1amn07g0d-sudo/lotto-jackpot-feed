@@ -1,63 +1,39 @@
 {
-  "mu_loto": {
-    "jackpot": "Rs 8 Million",
-    "nextDraw": "Wed & Sat"
-  },
-  "mu_lotoplus": {
-    "jackpot": "Rs 15 Million",
-    "nextDraw": "Wed & Sat"
-  },
-  "mu_lotovert": {
-    "jackpot": "Rs 3 Million",
-    "nextDraw": "Tue & Fri"
-  },
   "us_pb": {
     "jackpot": "$89 Million",
-    "nextDraw": "Mon, Wed & Sat"
-  },
-  "us_mm": {
-    "jackpot": "$781 Million",
-    "nextDraw": "Tue & Fri"
-  },
-  "gb_lotto": {
-    "jackpot": "£25 Million",
-    "nextDraw": "Wed & Sat"
-  },
-  "gb_em": {
-    "jackpot": "£25 Million",
-    "nextDraw": "Tue & Fri"
-  },
-  "fr_loto": {
-    "jackpot": "€5 Million",
-    "nextDraw": "Mon, Wed & Sat"
+    "updatedAt": "2026-12-23"
   },
   "fr_em": {
     "jackpot": "€17 million",
-    "nextDraw": "Tue & Fri"
+    "updatedAt": "2026-12-23"
   },
-  "ca_649": {
-    "jackpot": "CA$14 Million",
-    "nextDraw": "Wed & Sat"
+  "es_em": {
+    "jackpot": "€17 million",
+    "updatedAt": "2026-12-23"
   },
-  "ca_max": {
-    "jackpot": "CA$40 Million",
-    "nextDraw": "Tue & Fri"
+  "ie_em": {
+    "jackpot": "€17 million",
+    "updatedAt": "2026-12-23"
   },
-  "au_oz": {
-    "jackpot": "AU$15 Million",
-    "nextDraw": "Tuesday"
+  "ch_em": {
+    "jackpot": "€17 million",
+    "updatedAt": "2026-12-23"
   },
-  "au_pb": {
-    "jackpot": "AU$20 Million",
-    "nextDraw": "Thursday"
+  "de_6aus49": {
+    "jackpot": "10 Mio. €",
+    "updatedAt": "2026-12-23"
   },
-  "za_pb": {
-    "jackpot": "R65 Million",
-    "nextDraw": "Tue & Fri"
+  "de_ej": {
+    "jackpot": "68 Mio. €",
+    "updatedAt": "2026-12-23"
   },
-  "za_lotto": {
-    "jackpot": "R15 Million",
-    "nextDraw": "Wed & Sat"
+  "it_ej": {
+    "jackpot": "68 Mio. €",
+    "updatedAt": "2026-12-23"
   },
-  "lastUpdated": "2026-12-22T17:16:59.799Z"
+  "ie_lotto": {
+    "jackpot": "€55 Million",
+    "updatedAt": "2026-12-23"
+  },
+  "lastUpdated": "2026-12-23T03:49:21.284Z"
 }
