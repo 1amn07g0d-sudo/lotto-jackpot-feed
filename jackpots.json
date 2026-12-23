@@ -3,6 +3,10 @@
     "jackpot": "$89 Million",
     "updatedAt": "2026-12-23"
   },
+  "gb_em": {
+    "jackpot": "£109 Million",
+    "updatedAt": "2026-12-23"
+  },
   "de_ej": {
     "jackpot": "68 Mio. €",
     "updatedAt": "2026-12-23"
@@ -11,5 +15,17 @@
     "jackpot": "68 Mio. €",
     "updatedAt": "2026-12-23"
   },
-  "lastUpdated": "2026-12-23T05:41:36.756Z"
+  "gb_lotto": {
+    "jackpot": "£10 million",
+    "updatedAt": "2026-12-23"
+  },
+  "it_super": {
+    "jackpot": "€371.1 million",
+    "updatedAt": "2026-12-23"
+  },
+  "ie_lotto": {
+    "jackpot": "€2 million",
+    "updatedAt": "2026-12-23"
+  },
+  "lastUpdated": "2026-12-23T05:45:43.436Z"
 }
