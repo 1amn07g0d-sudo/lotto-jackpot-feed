@@ -1,26 +1,6 @@
 {
-  "us_pb": {
-    "jackpot": "$89 Million",
-    "updatedAt": "2026-12-23"
-  },
-  "fr_em": {
-    "jackpot": "€17 million",
-    "updatedAt": "2026-12-23"
-  },
-  "es_em": {
-    "jackpot": "€17 million",
-    "updatedAt": "2026-12-23"
-  },
-  "ie_em": {
-    "jackpot": "€17 million",
-    "updatedAt": "2026-12-23"
-  },
-  "ch_em": {
-    "jackpot": "€17 million",
-    "updatedAt": "2026-12-23"
-  },
   "de_6aus49": {
-    "jackpot": "10 Mio. €",
+    "jackpot": "1,2 Mio. €",
     "updatedAt": "2026-12-23"
   },
   "de_ej": {
@@ -31,9 +11,5 @@
     "jackpot": "68 Mio. €",
     "updatedAt": "2026-12-23"
   },
-  "ie_lotto": {
-    "jackpot": "€55 Million",
-    "updatedAt": "2026-12-23"
-  },
-  "lastUpdated": "2026-12-23T03:49:21.284Z"
+  "lastUpdated": "2026-12-23T04:15:34.694Z"
 }
