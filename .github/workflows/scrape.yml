@@ -21,8 +21,11 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Run jackpot updater
-        run: node update.js
+      - name: Install Playwright & Run jackpot updater
+        run: |
+          npm install playwright
+          npx playwright install chromium
+          node update.js
 
       - name: Commit updated JSON
         run: |
