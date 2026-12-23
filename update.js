@@ -3,21 +3,21 @@ const fs = require('fs');
 const HEADERS = {
   'User-Agent':
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
-  Accept: 'text/html,application/xhtml+xml,*/*',
+  Accept: 'text/html,application/json,*/*',
 };
 
-async function getCleanText(url) {
+async function getText(url) {
   try {
     const res = await fetch(url, { headers: HEADERS });
     if (!res.ok) return '';
-    const html = await res.text();
-    return html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    const raw = await res.text();
+    return raw.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   } catch (e) {
     return '';
   }
 }
 
-function extract(text, regex, minVal = 1) {
+function findMoney(text, regex, minVal = 1) {
   if (!text) return null;
   const m = text.match(regex);
   if (!m || !m[1]) return null;
@@ -39,69 +39,49 @@ async function run() {
     }
   };
 
-  // 1. USA (Powerball & Mega Millions)
-  const pb = await getCleanText('https://www.' + 'lottery.net/powerball');
-  save('us_pb', extract(pb, /Next Jackpot:?\s*(\$[\d,.]+\s*(?:Million|Billion))/i, 20));
+  // 1. USA — Powerball & Mega Millions
+  const pbText = await getText('https://powerball.com');
+  save('us_pb', findMoney(pbText, /Estimated Jackpot[\s\S]{0,120}?(\$[\d,.]+\s*(?:Million|Billion))/i, 20));
 
-  const mm = await getCleanText('https://www.' + 'lottery.net/mega-millions');
-  save('us_mm', extract(mm, /Next Jackpot:?\s*(\$[\d,.]+\s*(?:Million|Billion))/i, 20));
+  const mmText = await getText('https://megamillions.com');
+  save('us_mm', findMoney(mmText, /Estimated Jackpot[\s\S]{0,120}?(\$[\d,.]+\s*(?:Million|Billion))/i, 20));
 
-  // 2. EuroMillions (Exact next draw jackpot)
-  const em = await getCleanText('https://www.' + 'https://euro-millions.com');
-  const emEur = extract(em, /estimated EuroMillions jackpot:\s*(€[\d,.]+\s*Million)/i, 17);
+  // 2. EuroMillions (UK, FR, ES, IE, CH)
+  const emText = await getText('https://euro-millions.com');
+  const emEur = findMoney(emText, /estimated EuroMillions jackpot:\s*(€[\d,.]+\s*Million)/i, 17);
   ['fr_em', 'es_em', 'ie_em', 'ch_em'].forEach((id) => save(id, emEur));
-  save('gb_em', extract(em, /(£[\d,.]+\s*Million)/i, 14) || emEur);
+  save('gb_em', findMoney(emText, /(£[\d,.]+\s*Million)/i, 14) || emEur);
 
-  // 3. UK, France, Germany, Italy, Spain, Ireland
-  const uk = await getCleanText('https://www.' + 'lottery.co.uk/lotto');
-  save('gb_lotto', extract(uk, /(£[\d,.]+\s*Million)/i, 2));
+  // 3. Germany & Italy Eurojackpot / 6aus49
+  const deText = await getText('https://lotto.de');
+  save('de_6aus49', findMoney(deText, /([\d,.]+\s*Mio\.?\s*€)/i, 1));
 
-  const fr = await getCleanText('https://www.' + 'lottery.co.uk/french-loto');
-  save('fr_loto', extract(fr, /(€[\d,.]+\s*Million)/i, 2));
-
-  const de = await getCleanText('https://www.' + 'lottery.co.uk/german-lotto');
-  save('de_6aus49', extract(de, /(€[\d,.]+\s*Million)/i, 1));
-
-  const ej = await getCleanText('https://www.' + 'https://euro-millions.com');
-  const ejVal = extract(ej, /(€[\d,.]+\s*Million)/i, 10);
+  const ejText = await getText('https://eurojackpot.de');
+  const ejVal = findMoney(ejText, /([\d,.]+\s*Mio\.?\s*€)/i, 10);
   save('de_ej', ejVal);
   save('it_ej', ejVal);
 
-  const it = await getCleanText('https://www.' + 'lottery.co.uk/superenalotto');
-  save('it_super', extract(it, /(€[\d,.]+\s*Million)/i, 5));
+  // 4. UK, France, Italy, Spain, Ireland, Canada, Australia, New Zealand, South Africa
+  const feeds = [
+    { id: 'gb_lotto', url: 'https://lottery.co.uk', rx: /Next Jackpot[\s\S]{0,80}?(£[\d,.]+\s*Million)/i, min: 2 },
+    { id: 'fr_loto', url: 'https://lottery.co.uk', rx: /Next Jackpot[\s\S]{0,80}?(€[\d,.]+\s*Million)/i, min: 2 },
+    { id: 'it_super', url: 'https://lottery.co.uk', rx: /Next Jackpot[\s\S]{0,80}?(€[\d,.]+\s*Million)/i, min: 5 },
+    { id: 'es_primi', url: 'https://lottery.co.uk', rx: /Next Jackpot[\s\S]{0,80}?(€[\d,.]+\s*Million)/i, min: 2 },
+    { id: 'ie_lotto', url: 'https://lottery.co.uk', rx: /Next Jackpot[\s\S]{0,80}?(€[\d,.]+\s*Million)/i, min: 2 },
+    { id: 'ca_649', url: 'https://lottery.net', rx: /Next Jackpot[\s\S]{0,80}?(\$[\d,.]+\s*Million)/i, min: 5, pre: 'CA' },
+    { id: 'ca_max', url: 'https://lottery.net', rx: /Next Jackpot[\s\S]{0,80}?(\$[\d,.]+\s*Million)/i, min: 10, pre: 'CA' },
+    { id: 'au_oz', url: 'https://lottery.net', rx: /Next Jackpot[\s\S]{0,80}?(\$[\d,.]+\s*Million)/i, min: 3, pre: 'AU' },
+    { id: 'au_pb', url: 'https://lottery.net', rx: /Next Jackpot[\s\S]{0,80}?(\$[\d,.]+\s*Million)/i, min: 4, pre: 'AU' },
+    { id: 'nz_pb', url: 'https://lottery.net', rx: /Next Jackpot[\s\S]{0,80}?(\$[\d,.]+\s*Million)/i, min: 4, pre: 'NZ' },
+    { id: 'za_pb', url: 'https://lottery.net', rx: /Next Jackpot[\s\S]{0,80}?(R[\d,.]+\s*Million)/i, min: 5 },
+    { id: 'za_lotto', url: 'https://lottery.net', rx: /Next Jackpot[\s\S]{0,80}?(R[\d,.]+\s*Million)/i, min: 2 },
+  ];
 
-  const es = await getCleanText('https://www.' + 'lottery.co.uk/la-primitiva');
-  save('es_primi', extract(es, /(€[\d,.]+\s*Million)/i, 2));
-
-  const ie = await getCleanText('https://www.' + 'lottery.co.uk/irish-lotto');
-  save('ie_lotto', extract(ie, /(€[\d,.]+\s*Million)/i, 2));
-
-  // 4. Canada, Australia, New Zealand, South Africa
-  const ca649 = await getCleanText('https://www.' + 'lottery.net/canada/lotto-649');
-  const ca649Val = extract(ca649, /(\$[\d,.]+\s*Million)/i, 5);
-  save('ca_649', ca649Val ? 'CA' + ca649Val : null);
-
-  const caMax = await getCleanText('https://www.' + 'lottery.net/canada/lotto-max');
-  const caMaxVal = extract(caMax, /(\$[\d,.]+\s*Million)/i, 10);
-  save('ca_max', caMaxVal ? 'CA' + caMaxVal : null);
-
-  const auOz = await getCleanText('https://www.' + 'lottery.net/australia/oz-lotto');
-  const auOzVal = extract(auOz, /(\$[\d,.]+\s*Million)/i, 3);
-  save('au_oz', auOzVal ? 'AU' + auOzVal : null);
-
-  const auPb = await getCleanText('https://www.' + 'lottery.net/australia/powerball');
-  const auPbVal = extract(auPb, /(\$[\d,.]+\s*Million)/i, 4);
-  save('au_pb', auPbVal ? 'AU' + auPbVal : null);
-
-  const nzPb = await getCleanText('https://www.' + 'lottery.net/new-zealand/powerball');
-  const nzPbVal = extract(nzPb, /(\$[\d,.]+\s*Million)/i, 4);
-  save('nz_pb', nzPbVal ? 'NZ' + nzPbVal : null);
-
-  const zaPb = await getCleanText('https://www.' + 'lottery.net/south-africa/powerball');
-  save('za_pb', extract(zaPb, /(R[\d,.]+\s*Million)/i, 5));
-
-  const zaLotto = await getCleanText('https://www.' + 'lottery.net/south-africa/lotto');
-  save('za_lotto', extract(zaLotto, /(R[\d,.]+\s*Million)/i, 2));
+  for (const item of feeds) {
+    const txt = await getText(item.url);
+    const val = findMoney(txt, item.rx, item.min);
+    save(item.id, val ? (item.pre || '') + val : null);
+  }
 
   updated.lastUpdated = new Date().toISOString();
   fs.writeFileSync('jackpots.json', JSON.stringify(updated, null, 2));
