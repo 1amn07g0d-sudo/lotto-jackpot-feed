@@ -1,7 +1,7 @@
 {
   "us_pb": {
     "jackpot": "$113 Million",
-    "updatedAt": "2026-12-24"
+    "updatedAt": "2026-12-25"
   },
   "gb_em": {
     "jackpot": "£109 Million",
@@ -9,11 +9,11 @@
   },
   "de_ej": {
     "jackpot": "68 Mio. €",
-    "updatedAt": "2026-12-24"
+    "updatedAt": "2026-12-25"
   },
   "it_ej": {
     "jackpot": "68 Mio. €",
-    "updatedAt": "2026-12-24"
+    "updatedAt": "2026-12-25"
   },
   "gb_lotto": {
     "jackpot": "£10 million",
@@ -27,5 +27,5 @@
     "jackpot": "€2 million",
     "updatedAt": "2026-12-24"
   },
-  "lastUpdated": "2026-12-24T17:13:27.219Z"
+  "lastUpdated": "2026-12-25T05:45:53.716Z"
 }
