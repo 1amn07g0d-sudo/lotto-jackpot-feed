@@ -1,6 +1,6 @@
 {
   "us_pb": {
-    "jackpot": "$128 Million",
+    "jackpot": "$146 Million",
     "updatedAt": "2026-12-29"
   },
   "gb_em": {
@@ -24,40 +24,40 @@
     "updatedAt": "2026-12-26"
   },
   "ie_lotto": {
-    "jackpot": "€2.4 Million",
-    "updatedAt": "2026-12-27"
+    "jackpot": "€2.6 Million",
+    "updatedAt": "2026-12-29"
   },
-  "lastUpdated": "2026-12-29T00:43:55.870Z",
+  "lastUpdated": "2026-12-29T13:15:48.292Z",
   "de_6aus49": {
     "jackpot": "10 Mio. €",
     "updatedAt": "2026-12-29"
   },
   "fr_loto": {
-    "jackpot": "€2.4 Million",
-    "updatedAt": "2026-12-27"
+    "jackpot": "€2.6 Million",
+    "updatedAt": "2026-12-29"
   },
   "es_primi": {
-    "jackpot": "€2.4 Million",
-    "updatedAt": "2026-12-27"
+    "jackpot": "€2.6 Million",
+    "updatedAt": "2026-12-29"
   },
   "ca_649": {
-    "jackpot": "CA$128 Million",
+    "jackpot": "CA$146 Million",
     "updatedAt": "2026-12-29"
   },
   "ca_max": {
-    "jackpot": "CA$128 Million",
+    "jackpot": "CA$146 Million",
     "updatedAt": "2026-12-29"
   },
   "au_oz": {
-    "jackpot": "AU$128 Million",
+    "jackpot": "AU$146 Million",
     "updatedAt": "2026-12-29"
   },
   "au_pb": {
-    "jackpot": "AU$128 Million",
+    "jackpot": "AU$146 Million",
     "updatedAt": "2026-12-29"
   },
   "nz_pb": {
-    "jackpot": "NZ$128 Million",
+    "jackpot": "NZ$146 Million",
     "updatedAt": "2026-12-29"
   }
 }
