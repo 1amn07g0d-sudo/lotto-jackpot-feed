@@ -32,7 +32,6 @@ function normalizeMur(val) {
   if (!m) return val.trim();
   const rawNum = parseFloat(m[1].replace(/,/g, ''));
   if (isNaN(rawNum)) return val.trim();
-  // Convert "18,000,000" -> "Rs 18 Million" or keep "18" -> "Rs 18 Million"
   const millions = rawNum >= 1000000 ? rawNum / 1000000 : rawNum;
   return `Rs ${millions} Million`;
 }
@@ -62,12 +61,12 @@ async function run() {
     const browser = await chromium.launch({ headless: true });
     const page = await browser.newPage({ userAgent: HEADERS['User-Agent'] });
 
-    await page.goto('https://lottotech.mu', { waitUntil: 'networkidle', timeout: 30000 });
-    await page.waitForTimeout(3000);
+    await page.goto('https://lottotech.mu', { waitUntil: 'domcontentloaded', timeout: 25000 });
+    await page.waitForTimeout(3500);
     lotoPageText = await page.evaluate(() => document.body.innerText || '');
 
-    await page.goto('https://lottotech.mu', { waitUntil: 'networkidle', timeout: 30000 });
-    await page.waitForTimeout(3000);
+    await page.goto('https://lottotech.mu', { waitUntil: 'domcontentloaded', timeout: 25000 });
+    await page.waitForTimeout(3500);
     lotoVertPageText = await page.evaluate(() => document.body.innerText || '');
 
     await browser.close();
@@ -77,7 +76,6 @@ async function run() {
     lotoVertPageText = await getRaw('https://lottotech.mu');
   }
 
-  // Match all "Rs XX Million" or "Rs XX,000,000" amounts on /loto/ (1st = Loto, 2nd = Loto+)
   const lotoMatches = [...lotoPageText.matchAll(/Rs\.?\s*([\d,.]+\s*(?:Million|M)?)/gi)]
     .map((m) => m[1].trim())
     .filter((s) => {
