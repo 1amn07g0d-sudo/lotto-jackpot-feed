@@ -41,12 +41,24 @@ async function run() {
     } else {
       console.log(`~ ${id}: kept previous (${updated[id]?.jackpot || 'none'})`);
     }
-  };
+  // 1. Mauritius — Lottotech (Rendered via headless Chromium so JS-injected jackpots appear)
+  let muText = '';
+  try {
+    const { chromium } = require('playwright');
+    const browser = await chromium.launch({ headless: true });
+    const page = await browser.newPage({ userAgent: HEADERS['User-Agent'] });
+    await page.goto('https://lottotech.mu', { waitUntil: 'networkidle', timeout: 30000 });
+    await page.waitForTimeout(3000);
+    muText = await page.evaluate(() => document.body.innerText || '');
+    await browser.close();
+  } catch (e) {
+    console.log('Playwright fallback for MU:', e.message);
+    muText = await getRaw('https://lottotech.mu');
+  }
 
-  // 1. Mauritius — Lottotech (Loto, Loto+, Loto Vert)
-  const muHome = await getRaw('https://lottotech.mu');
-  save('mu_loto', findMoney(muHome, /Loto\b(?!\s*\+|\s*Vert)[\s\S]{0,250}?(Rs\.?\s*[\d,.]+\s*Million)/i, 4));
-  save('mu_lotoplus', findMoney(muHome, /Loto\+[\s\S]{0,250}?(Rs\.?\s*[\d,.]+\s*Million)/i, 4));
+  save('mu_loto', findMoney(muText, /Loto\b(?!\s*\+|\s*Vert)[\s\S]{0,300}?(Rs\.?\s*[\d,.]+\s*(?:Million|M))/i, 4));
+  save('mu_lotoplus', findMoney(muText, /Loto\+[\s\S]{0,300}?(Rs\.?\s*[\d,.]+\s*(?:Million|M))/i, 4));
+  save('mu_lotovert', findMoney(muText, /Loto\s*Vert[\s\S]{0,300}?(Rs\.?\s*[\d,.]+\s*(?:Million|M))/i, 1));
   save('mu_lotovert', findMoney(muHome, /Loto\s*Vert[\s\S]{0,250}?(Rs\.?\s*[\d,.]+\s*Million)/i, 1));
 
   // 2. US Powerball & Mega Millions
