@@ -41,6 +41,8 @@ async function run() {
     } else {
       console.log(`~ ${id}: kept previous (${updated[id]?.jackpot || 'none'})`);
     }
+  };
+
   // 1. Mauritius — Lottotech (Rendered via headless Chromium so JS-injected jackpots appear)
   let muText = '';
   try {
@@ -59,7 +61,6 @@ async function run() {
   save('mu_loto', findMoney(muText, /Loto\b(?!\s*\+|\s*Vert)[\s\S]{0,300}?(Rs\.?\s*[\d,.]+\s*(?:Million|M))/i, 4));
   save('mu_lotoplus', findMoney(muText, /Loto\+[\s\S]{0,300}?(Rs\.?\s*[\d,.]+\s*(?:Million|M))/i, 4));
   save('mu_lotovert', findMoney(muText, /Loto\s*Vert[\s\S]{0,300}?(Rs\.?\s*[\d,.]+\s*(?:Million|M))/i, 1));
-  save('mu_lotovert', findMoney(muHome, /Loto\s*Vert[\s\S]{0,250}?(Rs\.?\s*[\d,.]+\s*Million)/i, 1));
 
   // 2. US Powerball & Mega Millions
   const usHome = await getRaw('https://lottery.net');
@@ -82,7 +83,7 @@ async function run() {
   const emEur = findMoney(emRaw, /estimated EuroMillions jackpot:\s*(€[\d,.]+\s*Million)/i, 17);
   ['fr_em', 'es_em', 'ie_em', 'ch_em'].forEach((id) => save(id, emEur));
 
-  // 4. UK Lotto, UK EuroMillions & Irish Lotto (from Lottery.co.uk homepage + subpages)
+  // 4. UK Lotto, UK EuroMillions & Irish Lotto
   const ukHome = await getRaw('https://lottery.co.uk');
   save('gb_lotto', findMoney(ukHome, /Next Estimated Jackpot:\s*(£[\d,.]+\s*Million)/i, 2));
   save('gb_em', findMoney(ukHome, /EuroMillions[\s\S]{0,150}?Jackpot:\s*(£[\d,.]+\s*Million)/i, 14) || emEur);
