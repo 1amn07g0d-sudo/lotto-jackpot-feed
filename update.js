@@ -43,9 +43,16 @@ async function run() {
     }
   };
 
-  // 1. Mauritius — Lottotech (mirror fallback on US runner; mobile app fetches lottotech.mu directly)
-  const muMirror = await getRaw('https://lotteryextreme.com');
-  save('mu_loto', findMoney(muMirror, /Next\s*Jackpot[\s\S]{0,250}?(Rs\.?\s*[\d,.]+\s*Million)/i, 4));
+  // 1. Mauritius — Lottotech (via Cloudflare Worker edge proxy)
+  const muRaw = await getRaw('https://lottotech-proxy.1amn07g0d.workers.dev/');
+  if (muRaw) {
+    try {
+      const muData = JSON.parse(muRaw);
+      save('mu_loto', muData.mu_loto?.jackpot);
+      save('mu_lotoplus', muData.mu_lotoplus?.jackpot);
+      save('mu_lotovert', muData.mu_lotovert?.jackpot);
+    } catch (e) {}
+  }
 
   // 2. US Powerball & Mega Millions
   const usHome = await getRaw('https://lottery.net');
