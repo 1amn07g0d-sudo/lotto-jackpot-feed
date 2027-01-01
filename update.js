@@ -26,16 +26,6 @@ function findMoney(raw, regex, minVal = 1) {
   return m[1].trim();
 }
 
-function normalizeMur(val) {
-  if (!val) return null;
-  const m = val.match(/([\d,.]+)/);
-  if (!m) return val.trim();
-  const rawNum = parseFloat(m[1].replace(/,/g, ''));
-  if (isNaN(rawNum)) return val.trim();
-  const millions = rawNum >= 1000000 ? rawNum / 1000000 : rawNum;
-  return `Rs ${millions} Million`;
-}
-
 async function run() {
   let updated = {};
   try {
@@ -53,47 +43,9 @@ async function run() {
     }
   };
 
-  // 1. Mauritius — Lottotech (/loto/ and /loto-vert/ subpages via headless Chromium)
-  let lotoPageText = '';
-  let lotoVertPageText = '';
-  try {
-    const { chromium } = require('playwright');
-    const browser = await chromium.launch({ headless: true });
-    const page = await browser.newPage({ userAgent: HEADERS['User-Agent'] });
-
-    await page.goto('https://lottotech.mu', { waitUntil: 'domcontentloaded', timeout: 25000 });
-    await page.waitForTimeout(3500);
-    lotoPageText = await page.evaluate(() => document.body.innerText || '');
-
-    await page.goto('https://lottotech.mu', { waitUntil: 'domcontentloaded', timeout: 25000 });
-    await page.waitForTimeout(3500);
-    lotoVertPageText = await page.evaluate(() => document.body.innerText || '');
-
-    await browser.close();
-  } catch (e) {
-    console.log('Playwright fallback for MU:', e.message);
-    lotoPageText = await getRaw('https://lottotech.mu');
-    lotoVertPageText = await getRaw('https://lottotech.mu');
-  }
-
-  const lotoMatches = [...lotoPageText.matchAll(/Rs\.?\s*([\d,.]+\s*(?:Million|M)?)/gi)]
-    .map((m) => m[1].trim())
-    .filter((s) => {
-      const n = parseFloat(s.replace(/,/g, ''));
-      return !isNaN(n) && ((n >= 4 && n <= 500) || n >= 4000000);
-    });
-
-  save('mu_loto', normalizeMur(lotoMatches[0]));
-  save('mu_lotoplus', normalizeMur(lotoMatches[1]));
-
-  const vertMatches = [...lotoVertPageText.matchAll(/Rs\.?\s*([\d,.]+\s*(?:Million|M)?)/gi)]
-    .map((m) => m[1].trim())
-    .filter((s) => {
-      const n = parseFloat(s.replace(/,/g, ''));
-      return !isNaN(n) && ((n >= 1 && n <= 200) || n >= 1000000);
-    });
-
-  save('mu_lotovert', normalizeMur(vertMatches[0]));
+  // 1. Mauritius — Lottotech (mirror fallback on US runner; mobile app fetches lottotech.mu directly)
+  const muMirror = await getRaw('https://lotteryextreme.com');
+  save('mu_loto', findMoney(muMirror, /Next\s*Jackpot[\s\S]{0,250}?(Rs\.?\s*[\d,.]+\s*Million)/i, 4));
 
   // 2. US Powerball & Mega Millions
   const usHome = await getRaw('https://lottery.net');
@@ -101,25 +53,25 @@ async function run() {
   save(
     'us_pb',
     findMoney(pbPage, /Estimated Jackpot\s*(\$[\d,.]+\s*(?:Million|Billion))/i, 20) ||
-      findMoney(usHome, /Powerball[\s\S]{0,350}?Next Jackpot:\s*(\$[\d,.]+\s*(?:Million|Billion))/i, 20)
+      findMoney(usHome, /Powerball[\s\S]{0,900}?Next Jackpot:\s*(\$[\d,.]+\s*(?:Million|Billion))/i, 20)
   );
 
   const mmPage = await getRaw('https://megamillions.com');
   save(
     'us_mm',
     findMoney(mmPage, /Estimated Jackpot\s*(\$[\d,.]+\s*(?:Million|Billion))/i, 20) ||
-      findMoney(usHome, /Mega Millions[\s\S]{0,350}?Next Jackpot:\s*(\$[\d,.]+\s*(?:Million|Billion))/i, 20)
+      findMoney(usHome, /Mega Millions[\s\S]{0,900}?Next Jackpot:\s*(\$[\d,.]+\s*(?:Million|Billion))/i, 20)
   );
 
   // 3. EuroMillions (UK, FR, ES, IE, CH)
   const emRaw = await getRaw('https://euro-millions.com');
-  const emEur = findMoney(emRaw, /estimated EuroMillions jackpot:\s*(€[\d,.]+\s*Million)/i, 17);
+  const emEur = findMoney(emRaw, /estimated jackpot:\s*(€[\d,.]+\s*Million)/i, 17);
   ['fr_em', 'es_em', 'ie_em', 'ch_em'].forEach((id) => save(id, emEur));
 
   // 4. UK Lotto, UK EuroMillions & Irish Lotto
   const ukHome = await getRaw('https://lottery.co.uk');
   save('gb_lotto', findMoney(ukHome, /Next Estimated Jackpot:\s*(£[\d,.]+\s*Million)/i, 2));
-  save('gb_em', findMoney(ukHome, /EuroMillions[\s\S]{0,150}?Jackpot:\s*(£[\d,.]+\s*Million)/i, 14) || emEur);
+  save('gb_em', findMoney(ukHome, /EuroMillions[\s\S]{0,250}?Jackpot:\s*(£[\d,.]+\s*Million)/i, 14) || emEur);
   save('ie_lotto', findMoney(ukHome, /Irish Lotto Jackpot:\s*(€[\d,.]+\s*Million)/i, 2));
 
   // 5. Germany 6aus49 & Eurojackpot (DE, IT)
@@ -130,26 +82,6 @@ async function run() {
   const ejVal = findMoney(ejRaw, /(?:Jackpot\s*rd\.?\s*)?([\d,.]+\s*Mio\.?\s*€)/i, 10);
   save('de_ej', ejVal);
   save('it_ej', ejVal);
-
-  // 6. France, Italy, Spain, Canada, Australia, New Zealand, South Africa
-  const feeds = [
-    { id: 'fr_loto', url: 'https://lottery.co.uk', rx: /(€[\d,.]+\s*Million)/i, min: 2 },
-    { id: 'it_super', url: 'https://lottery.co.uk', rx: /(€[\d,.]+\s*Million)/i, min: 5 },
-    { id: 'es_primi', url: 'https://lottery.co.uk', rx: /(€[\d,.]+\s*Million)/i, min: 2 },
-    { id: 'ca_649', url: 'https://lottery.net', rx: /(\$[\d,.]+\s*Million)/i, min: 5, pre: 'CA' },
-    { id: 'ca_max', url: 'https://lottery.net', rx: /(\$[\d,.]+\s*Million)/i, min: 10, pre: 'CA' },
-    { id: 'au_oz', url: 'https://lottery.net', rx: /(\$[\d,.]+\s*Million)/i, min: 3, pre: 'AU' },
-    { id: 'au_pb', url: 'https://lottery.net', rx: /(\$[\d,.]+\s*Million)/i, min: 4, pre: 'AU' },
-    { id: 'nz_pb', url: 'https://lottery.net', rx: /(\$[\d,.]+\s*Million)/i, min: 4, pre: 'NZ' },
-    { id: 'za_pb', url: 'https://lottery.net', rx: /(R[\d,.]+\s*Million)/i, min: 5 },
-    { id: 'za_lotto', url: 'https://lottery.net', rx: /(R[\d,.]+\s*Million)/i, min: 2 },
-  ];
-
-  for (const item of feeds) {
-    const raw = await getRaw(item.url);
-    const val = findMoney(raw, item.rx, item.min);
-    save(item.id, val ? (item.pre || '') + val : null);
-  }
 
   updated.lastUpdated = new Date().toISOString();
   fs.writeFileSync('jackpots.json', JSON.stringify(updated, null, 2));
