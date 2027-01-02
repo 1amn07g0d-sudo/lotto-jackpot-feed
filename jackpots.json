@@ -1,7 +1,7 @@
 {
   "us_pb": {
     "jackpot": "$165 Million",
-    "updatedAt": "2027-01-01"
+    "updatedAt": "2027-01-02"
   },
   "gb_em": {
     "jackpot": "£21 Million",
@@ -27,10 +27,10 @@
     "jackpot": "€3 Million",
     "updatedAt": "2027-01-01"
   },
-  "lastUpdated": "2027-01-01T22:24:10.945Z",
+  "lastUpdated": "2027-01-02T11:54:45.424Z",
   "de_6aus49": {
     "jackpot": "10 Mio. €",
-    "updatedAt": "2027-01-01"
+    "updatedAt": "2027-01-02"
   },
   "fr_loto": {
     "jackpot": "€2.6 Million",
@@ -62,14 +62,14 @@
   },
   "mu_loto": {
     "jackpot": "Rs 18 Million",
-    "updatedAt": "2027-01-01"
+    "updatedAt": "2027-01-02"
   },
   "mu_lotoplus": {
     "jackpot": "Rs 22 Million",
-    "updatedAt": "2027-01-01"
+    "updatedAt": "2027-01-02"
   },
   "mu_lotovert": {
     "jackpot": "Rs 3 Million",
-    "updatedAt": "2027-01-01"
+    "updatedAt": "2027-01-02"
   }
 }
